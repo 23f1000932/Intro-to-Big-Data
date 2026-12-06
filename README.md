@@ -1,293 +1,149 @@
-<<<<<<< HEAD
 # Intro to Big Data
 
-This repository contains the practical assignments for the **Introduction to Big Data** course. Each weekly folder contains the source code, input data, generated output, and assignment-specific documentation for a different Google Cloud or Apache Spark exercise.
+This repository contains weekly practical assignments for the Introduction to Big Data course. The projects progress from basic file processing on Google Cloud to distributed data processing, event-driven pipelines, streaming, and machine-learning inference.
 
-## Repository structure
+## Repository map
 
-```text
-Intro-to-Big-Data/
-├── README.md
-├── week_2/
-│   ├── README.md
-│   ├── longest.py
-│   ├── sample_input.txt
-│   └── output.txt
-├── week_3/
-│   ├── README.md
-│   ├── main.py
-│   ├── requirements.txt
-│   ├── poem.txt
-│   ├── poem_longest_lines.txt
-│   └── Log.png
-└── week_4/
-    ├── README.md
-    ├── click_counts.py
-    ├── rdd_output.txt
-    └── dataframe_output.csv
-```
-
-## Folder overview
-
-| Folder | Topic | Main technology |
+| Folder | Assignment | Main approach |
 |---|---|---|
-| [`week_2/`](./week_2/) | Find the longest line or lines in a text file stored in Google Cloud Storage | Python, Compute Engine VM, Cloud Storage |
-| [`week_3/`](./week_3/) | Automatically find the longest line or lines when a file is uploaded | Python, Cloud Functions, Eventarc, Cloud Storage |
-| [`week_4/`](./week_4/) | Count website clicks across four time-of-day windows | PySpark RDDs and DataFrames, Dataproc, Cloud Storage |
+| [`week_2/`](./week_2/) | Find the longest lines in a text file | Python script on a Compute Engine VM reads from and writes to Cloud Storage |
+| [`week_3/`](./week_3/) | Find the longest lines when a file is uploaded | Cloud Storage event triggers a Cloud Function |
+| [`week_4/`](./week_4/) | Count clicks by time of day | Compare PySpark RDD and DataFrame implementations on Dataproc |
+| [`week_5/`](./week_5/) | Clean, join, and analyze customer and transaction data | PySpark DataFrame transformations and aggregations |
+| [`week_6/`](./week_6/) | SQL analysis and slowly changing dimensions | SparkSQL queries implement aggregations and SCD Type I/II |
+| [`week_7/`](./week_7/) | Distribute file-processing work to multiple subscribers | Cloud Storage event, Pub/Sub, Cloud Functions, VM, and local subscriber |
+| [`week_8/`](./week_8/) | Process a Kafka data stream | Kafka producers feed Spark Structured Streaming on Dataproc |
+| [`week_9/`](./week_9/) | Train a decision tree and trigger predictions | Spark ML CrossValidator training plus Cloud Function-triggered Dataproc inference |
 
-## Week 2: Longest lines on a VM
+Each week's README has the detailed assignment background, setup and execution steps, cloud resources, and results.
 
-The [`week_2/`](./week_2/) assignment runs [`longest.py`](./week_2/longest.py) on a Google Cloud VM. The script:
+## Week 2 — Longest lines on a VM
 
-1. Downloads `sample_input.txt` from a Cloud Storage bucket.
-2. Finds the maximum line length.
-3. Reports every line with that maximum length, including ties.
-4. Uploads the result as `output.txt`.
+[`week_2/`](./week_2/) demonstrates reading and writing Cloud Storage objects from Python running on a Compute Engine VM.
 
-### Files
+**Approach:** download the text file, find its maximum line length, keep every line tied for that maximum, then upload the result.
 
-- [`longest.py`](./week_2/longest.py): Cloud Storage client and longest-line logic.
-- [`sample_input.txt`](./week_2/sample_input.txt): Sample input containing a tie for the longest line.
-- [`output.txt`](./week_2/output.txt): Generated result downloaded from Cloud Storage.
-- [`README.md`](./week_2/README.md): Full VM, bucket, permissions, and execution notes.
+**Contents**
 
-### Running
+- [`longest.py`](./week_2/longest.py) — Cloud Storage access and longest-line logic.
+- [`sample_input.txt`](./week_2/sample_input.txt) — Sample text used to test a tie.
+- [`output.txt`](./week_2/output.txt) — Result produced by the script.
+- [`README.md`](./week_2/README.md) — VM setup, bucket permissions, and run notes.
 
-From a configured Google Cloud VM with `google-cloud-storage` installed:
+## Week 3 — Event-driven longest-line function
 
-```bash
-python3 longest.py
-```
+[`week_3/`](./week_3/) turns the same longest-line task into an automatic workflow.
 
-The bucket name and input/output object names are configured near the top of the script.
+**Approach:** a Cloud Storage object-finalized event invokes a Cloud Function. The function downloads the uploaded text, logs the longest line or tied lines, and writes a result under `results/`. It ignores its own result objects to prevent retriggering itself indefinitely.
 
-## Week 3: Event-driven Cloud Function
+**Contents**
 
-The [`week_3/`](./week_3/) assignment deploys [`main.py`](./week_3/main.py) as a Python Cloud Function. An upload to a Cloud Storage bucket triggers the function, which:
+- [`main.py`](./week_3/main.py) — Cloud Function handler, `find_longest_lines`.
+- [`requirements.txt`](./week_3/requirements.txt) — Function Framework and Cloud Storage dependencies.
+- [`poem.txt`](./week_3/poem.txt) and [`poem_longest_lines.txt`](./week_3/poem_longest_lines.txt) — Test input and result.
+- [`Log.png`](./week_3/Log.png) — Cloud Logging evidence.
+- [`README.md`](./week_3/README.md) — Deployment, trigger, permissions, and test details.
 
-1. Reads the uploaded text file.
-2. Finds all longest lines.
-3. Writes details to Cloud Logging.
-4. Saves the result under `results/` in the same bucket.
+## Week 4 — Click counts with PySpark
 
-The function ignores objects whose names begin with `results/`, preventing its own output from triggering an infinite loop.
+[`week_4/`](./week_4/) counts click records in four hour ranges: `0-6`, `6-12`, `12-18`, and `18-24`.
 
-### Files
+**Approach:** the program processes the input in two independent ways. The RDD implementation maps each record to a time bin and uses `reduceByKey`; the DataFrame implementation parses timestamps, derives the hour, and groups by a conditional time-bin column. Both include bins with zero clicks, and neither uses SparkSQL.
 
-- [`main.py`](./week_3/main.py): Cloud Function entry point, `find_longest_lines`.
-- [`requirements.txt`](./week_3/requirements.txt): Function Framework and Google Cloud Storage dependencies.
-- [`poem.txt`](./week_3/poem.txt): Test input file.
-- [`poem_longest_lines.txt`](./week_3/poem_longest_lines.txt): Expected/generated result for the test input.
-- [`Log.png`](./week_3/Log.png): Cloud Logging evidence.
-- [`README.md`](./week_3/README.md): Deployment, trigger, IAM, and testing notes.
+**Contents**
 
-### Entry point
+- [`click_counts.py`](./week_4/click_counts.py) — RDD and DataFrame implementations.
+- [`rdd_output.txt`](./week_4/rdd_output.txt) and [`dataframe_output.csv`](./week_4/dataframe_output.csv) — Results from the two approaches.
+- [`README.md`](./week_4/README.md) — Dataproc setup, commands, and result comparison.
 
-The deployment entry point is:
+## Week 5 — Customer and transaction analysis
 
-```text
-find_longest_lines
-```
+[`week_5/`](./week_5/) cleans two deliberately messy datasets, joins them, and produces customer and city summaries using PySpark DataFrames on Dataproc. The project avoids SparkSQL.
 
-Install the dependencies listed in [`requirements.txt`](./week_3/requirements.txt) when running or testing the function locally.
+**Approach:** load CSV values as strings, trim fields and convert blanks to nulls, attach reasons to invalid rows, and separate valid from invalid records. It handles duplicates and invalid amounts/dates, standardizes city names, derives transaction month and amount category, checks customer references, joins the cleaned data, and computes per-customer, per-city, and top-customer aggregates.
 
-## Week 4: Click counts with PySpark
+**Contents**
 
-The [`week_4/`](./week_4/) assignment runs [`click_counts.py`](./week_4/click_counts.py) as a PySpark job on Google Cloud Dataproc. It reads a CSV-style click file from Cloud Storage and counts clicks in these windows:
+- [`week5_pyspark.py`](./week_5/week5_pyspark.py) — End-to-end cleaning, joining, and aggregation job.
+- The source datasets are read from Google Cloud Storage; this folder contains the downloaded results listed below.
+- [`cleaned_data_customers.csv`](./week_5/cleaned_data_customers.csv) and [`cleaned_data_transactions.csv`](./week_5/cleaned_data_transactions.csv) — Cleaned datasets.
+- [`invalid_rows_customers.csv`](./week_5/invalid_rows_customers.csv) and [`invalid_rows_transactions.csv`](./week_5/invalid_rows_transactions.csv) — Rejected rows with validation reasons.
+- [`joined_data.csv`](./week_5/joined_data.csv) — Clean customer/transaction join.
+- [`aggregates_per_customer.csv`](./week_5/aggregates_per_customer.csv), [`aggregates_per_city.csv`](./week_5/aggregates_per_city.csv), and [`aggregates_top3_customers.csv`](./week_5/aggregates_top3_customers.csv) — Summary outputs.
+- [`Screenshot 2026-11-11 205519.png`](./week_5/Screenshot%202026-11-11%20205519.png) — Assignment evidence.
+- [`README.md`](./week_5/README.md) — Validation rules, detailed processing steps, and results.
 
-- `0-6`
-- `6-12`
-- `12-18`
-- `18-24`
+## Week 6 — SparkSQL and slowly changing dimensions
 
-The script implements the calculation twice:
+[`week_6/`](./week_6/) performs transaction/customer analysis and demonstrates two ways to maintain a changing customer master table.
 
-- **RDD version:** parses each row and uses `reduceByKey`.
-- **DataFrame version:** parses timestamps, derives the hour with Spark functions, and aggregates with `groupBy`.
+**Approach:** load the CSV inputs as temporary views and use SparkSQL for aggregate queries. SCD Type I overwrites changed customer attributes without preserving the old values; SCD Type II expires the old record and inserts a dated current record, retaining history.
 
-SparkSQL is not used. Both implementations include zero-count rows for empty time windows and write their results to separate output directories.
+**Contents**
 
-### Files
+- [`scd_sparksql.py`](./week_6/scd_sparksql.py) — SparkSQL aggregations and SCD Type I/II logic.
+- [`input/customer_master.csv`](./week_6/input/customer_master.csv), [`input/customer_updates.csv`](./week_6/input/customer_updates.csv), and [`input/transactions.csv`](./week_6/input/transactions.csv) — Source tables.
+- [`top5_customers.csv`](./week_6/top5_customers.csv), [`customers_per_city.csv`](./week_6/customers_per_city.csv), and [`avg_transaction_value.csv`](./week_6/avg_transaction_value.csv) — Aggregation results.
+- [`scd_type1_customer_master.csv`](./week_6/scd_type1_customer_master.csv) and [`scd_type2_customer_master.csv`](./week_6/scd_type2_customer_master.csv) — Updated customer tables.
+- [`Screenshot 2026-11-18 132820.png`](./week_6/Screenshot%202026-11-18%20132820.png) — Assignment evidence.
+- [`README.md`](./week_6/README.md) — SQL logic, setup, and outputs.
 
-- [`click_counts.py`](./week_4/click_counts.py): RDD and DataFrame implementations.
-- [`rdd_output.txt`](./week_4/rdd_output.txt): Output from the RDD implementation.
-- [`dataframe_output.csv`](./week_4/dataframe_output.csv): Output from the DataFrame implementation.
-- [`README.md`](./week_4/README.md): Dataproc setup, submission commands, and result verification.
+## Week 7 — Pub/Sub fan-out workflow
 
-### Running
+[`week_7/`](./week_7/) processes each uploaded text file independently in three environments: a Cloud Function, a Compute Engine VM, and a local subscriber.
 
-Submit the job to Dataproc with two Cloud Storage paths:
+**Approach:** a Cloud Storage upload triggers a publisher function, which sends file metadata to Pub/Sub. Each subscriber has its own subscription, reads the source file, finds all longest lines, and writes a separately named result. The publisher only handles the input prefix, so generated results do not start a trigger loop.
 
-```bash
-gcloud dataproc jobs submit pyspark click_counts.py \
-  --cluster=<cluster-name> \
-  --region=<region> \
-  -- gs://<bucket>/input/click_file.txt gs://<bucket>/output
-```
+**Contents**
 
-The script writes results beneath:
+- [`publisher_function.py`](./week_7/publisher_function.py) — Publishes upload metadata to Pub/Sub.
+- [`subscriber_function.py`](./week_7/subscriber_function.py) — Cloud Function subscriber.
+- [`vm_subscriber.py`](./week_7/vm_subscriber.py) — VM subscriber.
+- [`local_subscriber.py`](./week_7/local_subscriber.py) — Local-machine subscriber.
+- [`sample.txt_cf_output.txt`](./week_7/sample.txt_cf_output.txt), [`sample.txt_vm_output.txt`](./week_7/sample.txt_vm_output.txt), and [`sample.txt_local_output.txt`](./week_7/sample.txt_local_output.txt) — Results from each subscriber.
+- [`README.md`](./week_7/README.md) — Architecture, resources, permissions, and run instructions.
 
-```text
-gs://<bucket>/output/rdd_output/
-gs://<bucket>/output/dataframe_output/
-```
+## Week 8 — Kafka and Structured Streaming
 
-## Recommended reading order
+[`week_8/`](./week_8/) builds a streaming pipeline with two producers, a Kafka broker, and a Spark Structured Streaming consumer.
 
-1. Start with this file for the repository map.
-2. Read the README in the relevant weekly folder for the complete assignment context.
-3. Review the source file for the implementation.
-4. Compare the generated output with the documented expected result.
+**Approach:** producers read rows from a CSV in Cloud Storage and publish JSON messages to a Kafka topic. The Dataproc consumer reads the topic, uses message timestamps and a watermark, and reports counts per producer and in total for 10-second windows, updated every 5 seconds.
 
-## Notes
+**Contents**
 
-- The cloud resource names and paths in the weekly READMEs describe the resources used for the assignments. Replace them with your own values before re-running the code.
-- Cloud Storage buckets, Cloud Functions, Dataproc clusters, and related services may incur charges. Delete temporary resources after testing.
-- The scripts expect the permissions and dependencies described in their corresponding weekly README.
-=======
-# Intro to Big Data
+- [`producer.py`](./week_8/producer.py) — Reads source records and sends batches to Kafka.
+- [`consumer.py`](./week_8/consumer.py) — Kafka source and windowed streaming aggregations.
+- [`input_data.csv`](./week_8/input_data.csv) — Producer input data.
+- `jars/` — Kafka/Spark connector dependencies used by the Dataproc job.
+- [`README.md`](./week_8/README.md) — Architecture, cluster setup, streaming behavior, and cleanup steps.
 
-This repository contains the practical assignments for the **Introduction to Big Data** course. Each weekly folder contains the source code, input data, generated output, and assignment-specific documentation for a different Google Cloud or Apache Spark exercise.
+## Week 9 — Decision-tree training and triggered inference
 
-## Repository structure
+[`week_9/`](./week_9/) trains an MNIST digit classifier and deploys an event-driven prediction workflow.
 
-```text
-Intro-to-Big-Data/
-├── README.md
-├── week_2/
-│   ├── README.md
-│   ├── longest.py
-│   ├── sample_input.txt
-│   └── output.txt
-├── week_3/
-│   ├── README.md
-│   ├── main.py
-│   ├── requirements.txt
-│   ├── poem.txt
-│   ├── poem_longest_lines.txt
-│   └── Log.png
-└── week_4/
-    ├── README.md
-    ├── click_counts.py
-    ├── rdd_output.txt
-    └── dataframe_output.csv
-```
+**Approach:** a Dataproc PySpark job loads MNIST in LibSVM format, builds a decision-tree pipeline, and uses three-fold `CrossValidator` over a small hyperparameter grid. It retrains with the best parameters, evaluates and saves the model. A Cloud Function watches the test-file prefix and submits a Dataproc inference job for each eligible CSV upload; predictions are saved under a file-specific output path.
 
-## Folder overview
+**Contents**
 
-| Folder | Topic | Main technology |
-|---|---|---|
-| [`week_2/`](./week_2/) | Find the longest line or lines in a text file stored in Google Cloud Storage | Python, Compute Engine VM, Cloud Storage |
-| [`week_3/`](./week_3/) | Automatically find the longest line or lines when a file is uploaded | Python, Cloud Functions, Eventarc, Cloud Storage |
-| [`week_4/`](./week_4/) | Count website clicks across four time-of-day windows | PySpark RDDs and DataFrames, Dataproc, Cloud Storage |
+- [`code/train_cv.py`](./week_9/code/train_cv.py) — Model training, cross-validation, evaluation, and model/report output.
+- [`code/predict.py`](./week_9/code/predict.py) — Loads the saved model and predicts on an uploaded test CSV.
+- [`gcf/main.py`](./week_9/gcf/main.py) and [`gcf/requirements.txt`](./week_9/gcf/requirements.txt) — Trigger function and its dependencies.
+- [`input/test_10rows.csv`](./week_9/input/test_10rows.csv) — Small inference test file.
+- `output/cv_report.txt` — Cross-validation scores and selected parameters.
+- `output/model/` — Saved Spark ML pipeline model.
+- `output/predictions/` — Results from manual and function-triggered inference.
+- [`Screenshot 2026-12-06 154412.png`](./week_9/Screenshot%202026-12-06%20154412.png) — Assignment evidence.
+- [`README.md`](./week_9/README.md) — Full architecture, training and inference steps, and results.
 
-## Week 2: Longest lines on a VM
+## Suggested reading order
 
-The [`week_2/`](./week_2/) assignment runs [`longest.py`](./week_2/longest.py) on a Google Cloud VM. The script:
+1. Use the folder overview above to choose an assignment.
+2. Read that week's README for the full context and cloud setup.
+3. Follow the main source file(s) to see how the approach is implemented.
+4. Compare the output files and documented results.
 
-1. Downloads `sample_input.txt` from a Cloud Storage bucket.
-2. Finds the maximum line length.
-3. Reports every line with that maximum length, including ties.
-4. Uploads the result as `output.txt`.
+## Cloud usage notes
 
-### Files
-
-- [`longest.py`](./week_2/longest.py): Cloud Storage client and longest-line logic.
-- [`sample_input.txt`](./week_2/sample_input.txt): Sample input containing a tie for the longest line.
-- [`output.txt`](./week_2/output.txt): Generated result downloaded from Cloud Storage.
-- [`README.md`](./week_2/README.md): Full VM, bucket, permissions, and execution notes.
-
-### Running
-
-From a configured Google Cloud VM with `google-cloud-storage` installed:
-
-```bash
-python3 longest.py
-```
-
-The bucket name and input/output object names are configured near the top of the script.
-
-## Week 3: Event-driven Cloud Function
-
-The [`week_3/`](./week_3/) assignment deploys [`main.py`](./week_3/main.py) as a Python Cloud Function. An upload to a Cloud Storage bucket triggers the function, which:
-
-1. Reads the uploaded text file.
-2. Finds all longest lines.
-3. Writes details to Cloud Logging.
-4. Saves the result under `results/` in the same bucket.
-
-The function ignores objects whose names begin with `results/`, preventing its own output from triggering an infinite loop.
-
-### Files
-
-- [`main.py`](./week_3/main.py): Cloud Function entry point, `find_longest_lines`.
-- [`requirements.txt`](./week_3/requirements.txt): Function Framework and Google Cloud Storage dependencies.
-- [`poem.txt`](./week_3/poem.txt): Test input file.
-- [`poem_longest_lines.txt`](./week_3/poem_longest_lines.txt): Expected/generated result for the test input.
-- [`Log.png`](./week_3/Log.png): Cloud Logging evidence.
-- [`README.md`](./week_3/README.md): Deployment, trigger, IAM, and testing notes.
-
-### Entry point
-
-The deployment entry point is:
-
-```text
-find_longest_lines
-```
-
-Install the dependencies listed in [`requirements.txt`](./week_3/requirements.txt) when running or testing the function locally.
-
-## Week 4: Click counts with PySpark
-
-The [`week_4/`](./week_4/) assignment runs [`click_counts.py`](./week_4/click_counts.py) as a PySpark job on Google Cloud Dataproc. It reads a CSV-style click file from Cloud Storage and counts clicks in these windows:
-
-- `0-6`
-- `6-12`
-- `12-18`
-- `18-24`
-
-The script implements the calculation twice:
-
-- **RDD version:** parses each row and uses `reduceByKey`.
-- **DataFrame version:** parses timestamps, derives the hour with Spark functions, and aggregates with `groupBy`.
-
-SparkSQL is not used. Both implementations include zero-count rows for empty time windows and write their results to separate output directories.
-
-### Files
-
-- [`click_counts.py`](./week_4/click_counts.py): RDD and DataFrame implementations.
-- [`rdd_output.txt`](./week_4/rdd_output.txt): Output from the RDD implementation.
-- [`dataframe_output.csv`](./week_4/dataframe_output.csv): Output from the DataFrame implementation.
-- [`README.md`](./week_4/README.md): Dataproc setup, submission commands, and result verification.
-
-### Running
-
-Submit the job to Dataproc with two Cloud Storage paths:
-
-```bash
-gcloud dataproc jobs submit pyspark click_counts.py \
-  --cluster=<cluster-name> \
-  --region=<region> \
-  -- gs://<bucket>/input/click_file.txt gs://<bucket>/output
-```
-
-The script writes results beneath:
-
-```text
-gs://<bucket>/output/rdd_output/
-gs://<bucket>/output/dataframe_output/
-```
-
-## Recommended reading order
-
-1. Start with this file for the repository map.
-2. Read the README in the relevant weekly folder for the complete assignment context.
-3. Review the source file for the implementation.
-4. Compare the generated output with the documented expected result.
-
-## Notes
-
-- The cloud resource names and paths in the weekly READMEs describe the resources used for the assignments. Replace them with your own values before re-running the code.
-- Cloud Storage buckets, Cloud Functions, Dataproc clusters, and related services may incur charges. Delete temporary resources after testing.
-- The scripts expect the permissions and dependencies described in their corresponding weekly README.
->>>>>>> 978eb6b719b511591035cb78fd2dbf299b7184e3
+- Resource names and paths in the weekly READMEs describe the assignment setup; use your own values when reproducing it.
+- Cloud Storage, Cloud Functions, Pub/Sub, Compute Engine, and Dataproc can incur charges. Follow each assignment's cleanup instructions after testing.
+- Cloud scripts require the dependencies, credentials, and permissions described in their weekly README.
