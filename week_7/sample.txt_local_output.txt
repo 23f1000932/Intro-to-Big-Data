@@ -1,0 +1,5 @@
+Input file: input/sample.txt
+Maximum line length: 70
+Longest line(s):
+1. Pub/Sub delivers this message to every independent subscriber.........
+2. Cloud Functions, a VM and a local machine all process this file-------

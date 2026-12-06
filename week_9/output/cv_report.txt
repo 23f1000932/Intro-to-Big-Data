@@ -1,0 +1,10 @@
+CrossValidator results (3-fold average accuracy):
+maxDepth=2, maxBins=2 -> 0.3401
+maxDepth=2, maxBins=32 -> 0.3391
+maxDepth=5, maxBins=2 -> 0.6696
+maxDepth=5, maxBins=32 -> 0.6722
+maxDepth=10, maxBins=2 -> 0.8532
+maxDepth=10, maxBins=32 -> 0.8494
+BEST: maxDepth=10, maxBins=2, cv accuracy=0.8532
+Final model test accuracy: 0.8760
+Model saved to: gs://ayan-week9-bucket-1234/model/decision_tree_mnist
